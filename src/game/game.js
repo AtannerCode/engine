@@ -35,16 +35,21 @@
         }
     }
 
+    // Allocate a stack only for occupied tiles, preserving insertion order for room lookups.
+    function addToSpatial(spatial, index, object) {
+        const stack = spatial.get(index);
+        if (stack) {
+            stack.push(object);
+        } else {
+            spatial.set(index, [ object ]);
+        }
+    }
+
     function addObjectToRegister(register, type, objectInstance, objectRaw) {
         register[type][objectInstance.id] = objectInstance;
-        register.byRoom[objectRaw.room][type][objectInstance.id] = objectInstance;
-        let index = objectRaw.x * 50 + objectRaw.y;
-        let spatial = register.byRoom[objectRaw.room].spatial[type];
-        if (spatial[index] === undefined) {
-            spatial[index] = [ objectInstance ];
-        } else {
-            spatial[index].push(objectInstance);
-        }
+        const room = register.byRoom[objectRaw.room];
+        room[type][objectInstance.id] = objectInstance;
+        addToSpatial(room.spatial[type], objectRaw.x * 50 + objectRaw.y, objectInstance);
     }
 
     function makeGameObject ({runtimeData, intents, memory, getUsedCpu, globals, sandboxedFunctionWrapper, getHeapStatistics, cpuHalt}) {
@@ -104,7 +109,7 @@
                 var keys = Object.keys(reg);
                 reg.spatial = {};
                 keys.forEach((i) => {
-                    reg.spatial[i] = new Array(2500);
+                    reg.spatial[i] = new Map();
                 });
             }
         }
@@ -409,13 +414,7 @@
                 register.flags[id] = flag;
                 if(register.byRoom[flagRoomData.room]) {
                     register.byRoom[flagRoomData.room].flags[id] = flag;
-                    let index = (+info[3]) * 50 + (+info[4]);
-                    let spatial = register.byRoom[flagRoomData.room].spatial.flags;
-                    if (spatial[index] === undefined) {
-                        spatial[index] = [ flag ];
-                    } else {
-                        spatial[index].push(flag);
-                    }
+                    addToSpatial(register.byRoom[flagRoomData.room].spatial.flags, (+info[3]) * 50 + (+info[4]), flag);
                 }
 
                 game.flags[info[0]] = flag;

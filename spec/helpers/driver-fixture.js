@@ -84,3 +84,6 @@ exports.system = {
         }
     }
 };
+
+// game.init installs the path finder even when a test only queries room objects.
+exports.pathFinder = {make() {}};
